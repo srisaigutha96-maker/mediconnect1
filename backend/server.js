@@ -1,11 +1,45 @@
 const express = require('express');
 const cors = require('cors');
+const mongoose = require('mongoose');
+const nodemailer = require('nodemailer');
+const fs = require('fs');
+const path = require('path');
+require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// MongoDB Connection
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/mediconnect';
+
+mongoose.connect(MONGODB_URI)
+  .then(() => console.log('✅ MongoDB connected successfully'))
+  .catch((err) => console.log('❌ MongoDB connection error:', err.message));
+
+mongoose.connection.on('disconnected', () => {
+  console.log('MongoDB disconnected');
+});
+
 app.use(cors());
 app.use(express.json());
+
+// Email transporter configuration
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  }
+});
+
+// Verify email connection
+transporter.verify(function(error, success) {
+  if (error) {
+    console.log('❌ Email service error:', error.message);
+  } else {
+    console.log('✅ Email service is ready');
+  }
+});
 
 // Store server instance
 let serverInstance = null;
@@ -17,6 +51,7 @@ app.get('/', (req, res) => {
     message: '🏥 MediConnect Backend Server is Running!',
     status: 'OK',
     port: port,
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
     timestamp: new Date().toISOString()
   });
 });
@@ -25,6 +60,10 @@ app.get('/health', (req, res) => {
   res.json({ 
     status: 'healthy',
     service: 'MediConnect API',
+    database: {
+      connected: mongoose.connection.readyState === 1,
+      state: mongoose.connection.readyState
+    },
     timestamp: new Date().toISOString(),
     uptime: process.uptime()
   });
@@ -50,6 +89,74 @@ app.get('/api/pharmacy', (req, res) => {
     message: 'Pharmacy API endpoint',
     data: []
   });
+});
+
+// Contact form endpoint
+app.post('/api/contact', async (req, res) => {
+  const { name, email, subject, message } = req.body;
+
+  // Save to file as backup
+  const contactData = {
+    name,
+    email,
+    subject,
+    message,
+    timestamp: new Date().toISOString()
+  };
+
+  const contactsFile = path.join(__dirname, 'contacts.json');
+  let contacts = [];
+  
+  // Read existing contacts
+  if (fs.existsSync(contactsFile)) {
+    const fileContent = fs.readFileSync(contactsFile, 'utf8');
+    contacts = JSON.parse(fileContent);
+  }
+  
+  // Add new contact
+  contacts.push(contactData);
+  
+  // Save to file
+  fs.writeFileSync(contactsFile, JSON.stringify(contacts, null, 2));
+  console.log('✅ Contact form saved:', contactData);
+
+  // Email content
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: process.env.EMAIL_TO || 'srisaigutha96@gmail.com',
+    subject: `MediConnect Contact Form: ${subject}`,
+    html: `
+      <h2>New Contact Form Submission</h2>
+      <p><strong>Name:</strong> ${name}</p>
+      <p><strong>Email:</strong> ${email}</p>
+      <p><strong>Subject:</strong> ${subject}</p>
+      <p><strong>Message:</strong></p>
+      <p>${message}</p>
+      <hr>
+      <p><small>This email was sent from the MediConnect contact form.</small></p>
+    `,
+    replyTo: email
+  };
+
+  try {
+    // Try to send email if credentials are configured
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS && process.env.EMAIL_PASS !== 'your_app_password_here') {
+      await transporter.sendMail(mailOptions);
+      console.log('✅ Email sent successfully');
+    }
+    
+    res.status(200).json({ 
+      success: true, 
+      message: 'Message received successfully! We will contact you soon.' 
+    });
+  } catch (error) {
+    console.error('Email error:', error.message);
+    // Still return success since we saved to file
+    res.status(200).json({ 
+      success: true, 
+      message: 'Message received successfully! We will contact you soon.' 
+    });
+  }
 });
 
 // 404 handler
@@ -84,6 +191,7 @@ Available Endpoints:
 ✅ GET  /api/doctors - Doctors API
 ✅ GET  /api/patients - Patients API
 ✅ GET  /api/pharmacy - Pharmacy API
+✅ POST /api/contact - Contact form
     `);
   });
 
@@ -107,9 +215,14 @@ process.on('SIGINT', () => {
   if (serverInstance) {
     serverInstance.close(() => {
       console.log('Server closed');
-      process.exit(0);
+      mongoose.connection.close().then(() => {
+        console.log('MongoDB connection closed');
+        process.exit(0);
+      });
     });
   } else {
-    process.exit(0);
+    mongoose.connection.close().then(() => {
+      process.exit(0);
+    });
   }
 });

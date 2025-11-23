@@ -42,6 +42,7 @@ const ViewReports = lazy(() => import('./portals/admin/ViewReports'));
 // Public pages
 const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
+const Medicines = lazy(() => import('./pages/Medicines'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Help = lazy(() => import('./pages/Help'));
@@ -220,6 +221,7 @@ const App = () => {
           
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/medicines" element={<Medicines />} />
           <Route path="/help" element={<Help />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />

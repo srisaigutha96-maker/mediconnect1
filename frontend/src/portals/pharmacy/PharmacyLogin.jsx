@@ -83,10 +83,12 @@ const PharmacyLogin = () => {
       }
 
       // Track login event
-      window.gtag('event', 'login', {
-        method: 'email',
-        role: 'pharmacy'
-      });
+      if (window.gtag && typeof window.gtag === 'function') {
+        window.gtag('event', 'login', {
+          method: 'email',
+          role: 'pharmacy'
+        });
+      }
       
       navigate(from, { replace: true });
     } catch (error) {
@@ -96,11 +98,13 @@ const PharmacyLogin = () => {
       setError(message);
       
       // Track failed login
-      window.gtag('event', 'login_failed', {
-        method: 'email',
-        role: 'pharmacy',
-        error: message
-      });
+      if (window.gtag && typeof window.gtag === 'function') {
+        window.gtag('event', 'login_failed', {
+          method: 'email',
+          role: 'pharmacy',
+          error: message
+        });
+      }
     } finally {
       setLoading(false);
     }

@@ -13,6 +13,8 @@ import {
   Alert
 } from '@mui/material';
 import { Email, Phone, LocationOn, Send } from '@mui/icons-material';
+import PublicNavbar from '../components/PublicNavbar';
+import Footer from '../components/Footer';
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -31,18 +33,38 @@ const Contact = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // In a real app, this would send the form data to a server
-    console.log('Form submitted:', formData);
-    setSubmitted(true);
-    // Reset form
-    setFormData({
-      name: '',
-      email: '',
-      subject: '',
-      message: ''
-    });
+    
+    try {
+      // Send to backend API
+      const response = await fetch('http://localhost:5000/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        setSubmitted(true);
+        // Reset form
+        setTimeout(() => {
+          setFormData({
+            name: '',
+            email: '',
+            subject: '',
+            message: ''
+          });
+          setSubmitted(false);
+        }, 3000);
+      } else {
+        alert('Failed to send message. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error sending message:', error);
+      alert('Failed to send message. Please try again.');
+    }
   };
 
   const contactInfo = [
@@ -64,7 +86,9 @@ const Contact = () => {
   ];
 
   return (
-    <Container maxWidth="lg">
+    <Box sx={{ bgcolor: '#F5F5F5', minHeight: '100vh' }}>
+      <PublicNavbar />
+      <Container maxWidth="lg">
       <Box sx={{ py: 8, textAlign: 'center' }}>
         <Typography variant="h2" component="h1" gutterBottom>
           Contact Us
@@ -188,7 +212,9 @@ const Contact = () => {
           </Card>
         </Grid>
       </Grid>
-    </Container>
+      </Container>
+      <Footer />
+    </Box>
   );
 };
 

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Box, Typography, Container, Grid, Card, CardContent } from '@mui/material';
 import { LocalHospital, People, Security, Speed } from '@mui/icons-material';
+import PublicNavbar from '../components/PublicNavbar';
+import Footer from '../components/Footer';
 
 const About = () => {
   const values = [
@@ -27,7 +29,9 @@ const About = () => {
   ];
 
   return (
-    <Container maxWidth="lg">
+    <Box sx={{ bgcolor: '#F5F5F5', minHeight: '100vh' }}>
+      <PublicNavbar />
+      <Container maxWidth="lg">
       <Box sx={{ py: 8 }}>
         <Typography variant="h2" component="h1" gutterBottom align="center">
           About MediConnect
@@ -91,7 +95,9 @@ const About = () => {
           healthcare community, always keeping our core mission at the heart of everything we do.
         </Typography>
       </Box>
-    </Container>
+      </Container>
+      <Footer />
+    </Box>
   );
 };
 
